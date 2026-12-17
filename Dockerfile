@@ -1,6 +1,6 @@
 
 # Stage 1: Build the Java application
-FROM maven:3.8.12-eclipse-temurin-25 AS build
+FROM maven:3.9.12-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
