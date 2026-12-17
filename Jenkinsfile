@@ -1,10 +1,14 @@
-
+```groovy
 pipeline {
     agent any
 
     tools {
         jdk 'JDK 25'
         maven 'Maven-3.9.12'
+    }
+
+    environment {
+        DOCKER_IMAGE = 'vaishu2007/secondia'
     }
 
     stages {
@@ -27,6 +31,7 @@ pipeline {
             steps {
                 echo 'Compiling and executing JUnit tests'
                 bat 'mvn clean package'
+
             }
             post {
                 always {
@@ -40,14 +45,34 @@ pipeline {
                 echo 'Starting SonarQube analysis'
 
                 withSonarQubeEnv('SonarQube-Local') {
-                    withCredentials([
-                        string(
-                            credentialsId: 'sonar-token',
-                            variable: 'SONAR_TOKEN'
-                        )
-                    ]) {
-                        bat 'mvn sonar:sonar -Dsonar.token=%SONAR_TOKEN%'
-                    }
+                    bat 'mvn sonar:sonar'
+                }
+            }
+        }
+
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker image'
+                bat 'docker build -t %DOCKER_IMAGE%:latest .'
+            }
+        }
+
+        stage('Docker Hub Login and Push') {
+            steps {
+                echo 'Pushing Docker image to Docker Hub'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASSWORD'
+                    )
+                ]) {
+                    bat '''
+                        docker login -u %DOCKER_USER% -p %DOCKER_PASSWORD%
+                        docker push %DOCKER_IMAGE%:latest
+                        docker logout
+                    '''
                 }
             }
         }
@@ -55,11 +80,16 @@ pipeline {
 
     post {
         success {
-            echo 'Build and SonarQube analysis completed!'
+            echo 'Pipeline completed successfully!'
         }
+
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
+
+        always {
+            echo 'Jenkins pipeline execution completed.'
+        }
     }
 }
-
+```
