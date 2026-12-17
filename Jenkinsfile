@@ -1,4 +1,4 @@
-```groovy
+
 pipeline {
     agent any
 
@@ -31,7 +31,6 @@ pipeline {
             steps {
                 echo 'Compiling and executing JUnit tests'
                 bat 'mvn clean package'
-
             }
             post {
                 always {
@@ -43,7 +42,6 @@ pipeline {
         stage('SonarQube Analysis') {
             steps {
                 echo 'Starting SonarQube analysis'
-
                 withSonarQubeEnv('SonarQube-Local') {
                     bat 'mvn sonar:sonar'
                 }
@@ -82,14 +80,12 @@ pipeline {
         success {
             echo 'Pipeline completed successfully!'
         }
-
         failure {
             echo 'Pipeline failed. Check Console Output.'
         }
-
         always {
             echo 'Jenkins pipeline execution completed.'
         }
     }
 }
-```
+
